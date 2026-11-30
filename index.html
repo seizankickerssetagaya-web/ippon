@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d12">
+<title>写真で一言 IPPON ｜ 青山キッカーズ忘年会</title>
+<style>
+:root{--y:#ffd400;--muted:#9aa3b5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;color:#f3f1ea;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+body{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#3a2f00 0%,#120f02 55%,#050505 100%)}
+body::before{content:"";position:fixed;inset:-40%;background:repeating-conic-gradient(from 0deg,#ffd40014 0 6deg,transparent 6deg 15deg);animation:spin 30s linear infinite;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.box{position:relative;width:min(460px,92vw);display:grid;gap:18px;text-align:center;padding:30px 24px;background:#111;border:3px solid var(--y);
+  clip-path:polygon(6% 0,94% 0,100% 6%,100% 94%,94% 100%,6% 100%,0 94%,0 6%)}
+h1{margin:0;font-size:clamp(26px,7vw,40px);font-weight:900;letter-spacing:.04em}
+h1 b{color:var(--y)}
+.sub{color:var(--muted);font-size:14px;margin-top:-8px}
+.room{font-size:14px;color:var(--muted)}
+.room b{color:var(--y);font-size:20px;letter-spacing:.15em}
+button{font:inherit;font-weight:900;border:0;border-radius:14px;cursor:pointer}
+.judge{font-size:26px;padding:24px 10px;background:var(--y);color:#111;box-shadow:0 8px 0 #9a7e00}
+.judge:active{transform:translateY(6px);box-shadow:0 2px 0 #9a7e00}
+.op{font-size:17px;padding:14px;background:#222937;color:#f3f1ea;border:1px solid #3a4356}
+.small{font-size:13px;color:var(--muted);line-height:1.6}
+.pw{display:grid;gap:10px}
+input{font:inherit;font-size:20px;padding:12px;border-radius:10px;border:1px solid #3a4356;background:#0f131b;color:#f3f1ea;text-align:center}
+.go{font-size:18px;padding:12px;background:#ff3d7f;color:#fff}
+.err{color:#ff8a8a;font-weight:700;min-height:1.2em}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>写真で一言 <b>IPPON</b></h1>
+  <div class="sub">青山キッカーズ 忘年会　組対抗</div>
+  <div class="room hidden" id="room">ルーム <b id="roomCode"></b></div>
+  <button class="judge" id="btnJudge">採点者</button>
+  <div class="small">審査員（各組2名）はこちら。押すと点数ボタンの画面になります。</div>
+  <button class="op" id="btnOp">オペレーター</button>
+  <div class="pw hidden" id="pwBox">
+    <input id="pw" type="password" placeholder="パスワード" autocomplete="current-password">
+    <button class="go" id="btnGo">入室</button>
+    <div class="err" id="err"></div>
+  </div>
+</div>
+<script>const VERIFY = {"salt": "+SWSJcGBK6BJKXEdV1bloQ==", "iv": "MZpyq/H8FnCTVI+7", "iter": 150000, "ct": "CoBnBLrhsW6wLqX4Fi2FF1DN"};</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const qs=new URLSearchParams(location.search);
+const room=(qs.get("room")||"").toUpperCase();
+if(room){ $("#room").classList.remove("hidden"); $("#roomCode").textContent=room; }
+$("#btnJudge").onclick=()=>{ const u=new URL("judge.html", location.href); qs.forEach((v,k)=>u.searchParams.set(k,v)); location.href=u.href; };
+$("#btnOp").onclick=()=>{ $("#pwBox").classList.toggle("hidden"); $("#pw").focus(); };
+async function check(pw){
+  const b64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+  const k0=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(VERIFY.salt),iterations:VERIFY.iter,hash:"SHA-256"},k0,{name:"AES-GCM",length:256},false,["decrypt"]);
+  await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(VERIFY.iv)},k,b64(VERIFY.ct));
+}
+async function go(){
+  const pw=$("#pw").value.trim(); if(!pw) return;
+  $("#err").textContent="確認中…";
+  try{ await check(pw); try{ sessionStorage.setItem("ippon-op-pw",pw); }catch(e){} location.href=new URL("screen.html",location.href).href; }
+  catch(e){ $("#err").textContent = (window.crypto&&crypto.subtle) ? "パスワードが違います" : "このブラウザでは開けません（https のページで開いてください）"; }
+}
+$("#btnGo").onclick=go;
+$("#pw").addEventListener("keydown",e=>{ if(e.key==="Enter") go(); });
+</script>
+</body>
+</html>
