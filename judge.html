@@ -93,7 +93,7 @@ const cid="ref-"+Math.random().toString(36).slice(2,8);
 try{ const s=JSON.parse(sessionStorage.getItem("ippon-ref")||"{}"); if(s.room===room&&s.sel) { sel=s.sel; sentRound=s.sent||null; } }catch(e){}
 function saveLocal(){ try{ sessionStorage.setItem("ippon-ref", JSON.stringify({room, sel, sent:sentRound, round:st&&st.round})); }catch(e){} }
 
-function teams(){ return (st&&st.teams)||["1組","2組","3組"]; }
+function teams(){ return (st&&st.teams)||["1組 Sharks","2組 Bulls","3組 HAWKS"]; }
 function wives(){ return (st&&st.wives)||[1,2,3,4,5].map(i=>"審査員"+i); }
 function canInput(){ return connected && st && st.phase==="answer" && sentRound!==st.round; }
 function counts(v){ const c=[0,0,0]; v.forEach(t=>{ if(t!==null) c[t]++; }); return c; }
