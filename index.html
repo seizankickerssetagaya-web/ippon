@@ -38,15 +38,9 @@ input{font:inherit;font-size:20px;padding:12px;border-radius:10px;border:1px sol
   <div class="sub">青山キッカーズ 忘年会　組対抗</div>
   <div class="room hidden" id="room">ルーム <b id="roomCode"></b></div>
   <button class="judge" id="btnJudge">審判（札の入力）</button>
-  <div class="small">審判（1人）はこちら。5人の札の色を入力する画面になります。</div>
+  <div class="small">審判（1人）はこちら。7人の札の色を入力する画面になります。</div>
   <button class="op" id="btnOp">オペレーター</button>
-  <div class="pw hidden" id="pwBox">
-    <input id="pw" type="password" placeholder="パスワード" autocomplete="current-password">
-    <button class="go" id="btnGo">入室</button>
-    <div class="err" id="err"></div>
-  </div>
 </div>
-<script>const VERIFY = {"salt": "/uUfjvbi3CnzjseclGjZmQ==", "iv": "ezVjHz8sGsCEl9/V", "iter": 150000, "ct": "8gYCoaTPYX2pssbPLpv8LWEw"};</script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -54,21 +48,7 @@ const qs=new URLSearchParams(location.search);
 const room=(qs.get("room")||"").toUpperCase();
 if(room){ $("#room").classList.remove("hidden"); $("#roomCode").textContent=room; }
 $("#btnJudge").onclick=()=>{ const u=new URL("judge.html", location.href); qs.forEach((v,k)=>u.searchParams.set(k,v)); location.href=u.href; };
-$("#btnOp").onclick=()=>{ $("#pwBox").classList.toggle("hidden"); $("#pw").focus(); };
-async function check(pw){
-  const b64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-  const k0=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
-  const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(VERIFY.salt),iterations:VERIFY.iter,hash:"SHA-256"},k0,{name:"AES-GCM",length:256},false,["decrypt"]);
-  await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(VERIFY.iv)},k,b64(VERIFY.ct));
-}
-async function go(){
-  const pw=$("#pw").value.trim(); if(!pw) return;
-  $("#err").textContent="確認中…";
-  try{ await check(pw); try{ sessionStorage.setItem("ippon-op-pw",pw); }catch(e){} location.href=new URL("screen.html",location.href).href; }
-  catch(e){ $("#err").textContent = (window.crypto&&crypto.subtle) ? "パスワードが違います" : "このブラウザでは開けません（https のページで開いてください）"; }
-}
-$("#btnGo").onclick=go;
-$("#pw").addEventListener("keydown",e=>{ if(e.key==="Enter") go(); });
+$("#btnOp").onclick=()=>{ const u=new URL("screen.html", location.href); qs.forEach((v,k)=>u.searchParams.set(k,v)); location.href=u.href; };
 </script>
 </body>
 </html>
