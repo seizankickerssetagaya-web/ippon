@@ -299,6 +299,8 @@ header .qrbtn{background:#fff;color:#111;border-color:#fff;font-weight:900}
 #cd .cdgo{position:relative;z-index:1;font-weight:900;font-size:min(13vw,180px);color:#fff;-webkit-text-stroke:6px #111;paint-order:stroke fill;text-shadow:8px 8px 0 #111;white-space:nowrap;animation:slam .5s cubic-bezier(.2,1.6,.4,1)}
 #cd .cdsub{position:relative;z-index:1;margin-top:2vh;font-weight:900;font-size:min(3.4vw,40px);color:var(--y);-webkit-text-stroke:1px #000}
 button.cdbtn{background:linear-gradient(180deg,#3d7bff,#1b46c9);color:#fff;border-color:#8fb0ff;font-weight:900}
+button.champbtn2{background:linear-gradient(180deg,#ffd75a,#c99a12);color:#1a1405;border-color:#ffe9a6;font-weight:900}
+button.champbtn2:disabled{opacity:.35}
 .champbtn{font-size:22px;padding:14px 34px;margin:0 auto 22px;display:block}
 #champ{position:fixed;inset:0;z-index:75;background:radial-gradient(ellipse at 50% 45%,#1d1a3a 0,#05050a 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;overflow:hidden}
 #champ.hidden{display:none}
@@ -464,9 +466,9 @@ button.cdbtn{background:linear-gradient(180deg,#3d7bff,#1b46c9);color:#fff;borde
         </div>
         <div style="display:grid;gap:22px;align-content:start">
           <div class="card">
-            <h2>審査員（札を上げる7人）</h2>
+            <h2>審査員（札を上げる人） <select id="njSel" style="font-size:18px;margin-left:8px"><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select> 人</h2>
             <div class="wives" id="wivesEdit"></div>
-            <p class="hint">札の色：<b class="c1">青＝1組</b>・<b class="c2">赤＝2組</b>・<b class="c3">黄＝3組</b>。7人が一番良かった組の札を1枚ずつ上げ、<b>最多票の組がIPPON</b>（同数1位なら両方IPPON）。<br>名前はステージの札の下に出ます（空欄なら「審査員1」など）。</p>
+            <p class="hint">札の色：<b class="c1">青＝1組</b>・<b class="c2">赤＝2組</b>・<b class="c3">黄＝3組</b>。審査員が一番良かった組の札を1枚ずつ上げ、<b>最多票の組がIPPON</b>（同数1位なら両方IPPON）。<br>名前はステージの札の下に出ます（空欄なら「審査員1」など）。</p>
           </div>
           <div class="card">
             <h2>設定</h2>
@@ -525,8 +527,9 @@ button.cdbtn{background:linear-gradient(180deg,#3d7bff,#1b46c9);color:#fff;borde
         <div class="scorebar" id="scorebar"></div>
         <div class="minictl" id="miniCtl">
           <button class="cta big" id="mRoulette">🎰 ルーレットで次の写真</button>
-          <button class="cdbtn big" id="mCd">⏱ 写真で一言（5秒）</button>
+          <button class="cdbtn big" id="mCd">⏱ 写真で一言（3秒）</button>
           <button id="mRedo">この問題を採点し直す</button>
+          <button class="champbtn2" id="mChamp">🏆 優勝発表</button>
           <button id="mPanel">操作パネルを表示</button>
         </div>
       </div>
@@ -539,14 +542,15 @@ button.cdbtn{background:linear-gradient(180deg,#3d7bff,#1b46c9);color:#fff;borde
           <button class="primary" id="mGo" disabled>確定して発表</button>
         </details>
         <div class="ctl">
-          <button class="cdbtn big" id="btnCd" style="font-size:20px;padding:16px">⏱ 写真で一言（5秒カウント）（C）</button>
+          <button class="cdbtn big" id="btnCd" style="font-size:20px;padding:16px">⏱ 写真で一言（3秒カウント）（C）</button>
           <button id="btnRedo">この問題を採点し直す</button>
           <button id="btnNextPhoto">一覧から次の写真を選ぶ</button>
           <button id="btnClean">操作パネルを隠す（H）</button>
+          <button class="champbtn2" id="btnChamp2">🏆 優勝発表（W）</button>
         </div>
         <h3>組別 IPPON数</h3>
         <div class="score" id="miniScore"></div>
-        <p class="hint">流れ：ルーレット → 各組が相談して書く →「⏱ 写真で一言」で5秒カウント → 一斉に上げて読み上げ → 7人が札を上げる → 審判がスマホで入力して「確定」→ 1人ずつ発表 → 最多票の組がIPPON。<br>
+        <p class="hint">流れ：ルーレット → 各組が相談して書く →「⏱ 写真で一言」で3秒カウント → 回答を読み上げ → 審査員が札を上げる → 審判がスマホで入力して「確定」→ 1人ずつ発表 → 最多票の組がIPPON。<br>
           キー：R ルーレット / C 写真で一言カウント / J ジャジャン再生 / Q QRコード / H 操作パネル / F 全画面</p>
       </aside>
     </section>
@@ -2912,7 +2916,8 @@ var qrcode = function() {
 <script>
 "use strict";
 /* ============ constants ============ */
-const NJ = 7;                                   // 審査員（札）の人数
+let NJ = 7; function curNJ(){ const c=S&&S.cur; return (c&&c.votes)? c.votes.length : NJ; }
+                                  // 審査員（札）の人数
 const TEAM_COLORS = ["#2f6fe8","#e23b3b","#f5c400"];   // 青・赤・黄
 const TEAM_TEXT   = ["#fff","#fff","#111"];
 const CARD_NAMES  = ["青","赤","黄"];
@@ -2941,7 +2946,8 @@ if (qs.get("broker")) S.broker = qs.get("broker");
 if (!S.entryBase && location.protocol.startsWith("http")) S.entryBase = new URL("index.html", location.href).href;
 if (qs.get("entry")) S.entryBase = qs.get("entry");
 if (S.cur && S.cur.phase==="reveal") S.cur.phase = "result";
-while ((S.wives||[]).length<NJ) S.wives.push("");
+NJ = Math.min(8,Math.max(4, +S.nj||7)); S.nj=NJ;
+while ((S.wives||[]).length<8) S.wives.push("");
 if (S.teams && S.teams[2]==="3組") S.teams[2]="3組 HAWKS";      // 発表途中で再読み込みした場合
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
 const wifeName = i => (S.wives[i]||"").trim() || ("審査員"+(i+1));
@@ -3081,6 +3087,7 @@ function renderSetup(){
   renderQR();
   $("#judgeBase").value = S.entryBase||""; $("#broker").value = S.broker;
   [0,1,2].forEach(i=>$("#tn"+i).value = S.teams[i]);
+  $("#njSel").value=String(NJ); $("#njSel").disabled = !!(S.cur && S.cur.phase==="reveal");
   const box=$("#wivesEdit"); box.innerHTML="";
   for(let i=0;i<NJ;i++){ const w=document.createElement("div"); w.className="w";
     w.innerHTML=`<label>審査員${i+1}</label><input placeholder="名前" value="${esc(S.wives[i])}">`;
@@ -3088,6 +3095,8 @@ function renderSetup(){
     box.appendChild(w); }
   updateConnUI();
 }
+$("#njSel").onchange = e=>{ if(S.cur && S.cur.phase==="reveal"){ e.target.value=String(NJ); return; }
+  NJ=Math.min(8,Math.max(4,+e.target.value)); S.nj=NJ; manualSel=Array(NJ).fill(null); save(); publishState(); render(); };
 $("#judgeBase").onchange = e=>{ S.entryBase = e.target.value.trim(); save(); renderQR(); };
 $("#broker").onchange = e=>{ S.broker = e.target.value.trim()||DEFAULT_BROKER; save(); connect(); renderQR(); };
 [0,1,2].forEach(i=>$("#tn"+i).onchange = e=>{ S.teams[i]=e.target.value||S.teams[i]; save(); publishState(); render(); });
@@ -3131,7 +3140,7 @@ function revealPhoto(sound){
 function countsOf(v){ const c=[0,0,0]; (v||[]).forEach(t=>{ if(t>=0&&t<=2) c[t]++; }); return c; }
 function winnersOf(c){ const mx=Math.max(...c); return mx>0 ? [0,1,2].map(t=>c[t]===mx) : [false,false,false]; }
 
-/* 審判（またはPC手入力）から7人分の札を受け取る */
+/* 審判（またはPC手入力）から審査員分の札を受け取る */
 function submitVotes(votes, from){
   const c=S.cur; if(!c || c.phase!=="answer") return false;
   if(!Array.isArray(votes) || votes.length!==NJ || votes.some(v=>![0,1,2].includes(v))) return false;
@@ -3164,7 +3173,7 @@ function playReveal(){
   const stepCard=()=>{
     if(!S.cur || S.cur.round!==round) return;
     shown++; sndCard(shown-1); renderStage(true);
-    if(shown<NJ) revealTimer=setTimeout(stepCard, 900);
+    if(shown<curNJ()) revealTimer=setTimeout(stepCard, 900);
     else revealTimer=setTimeout(closeWinners, 1200);
   };
   revealTimer=setTimeout(stepCard, 1300);
@@ -3172,7 +3181,7 @@ function playReveal(){
 let fillExtra=[0,0,0], stamped=[false,false,false];
 function closeWinners(){
   const c=S.cur; if(!c) return; const cnt=countsOf(c.votes); const win=c.ippon;
-  const need=[0,1,2].map(t=>win[t] ? NJ-cnt[t] : 0); const maxNeed=Math.max(...need);
+  const need=[0,1,2].map(t=>win[t] ? curNJ()-cnt[t] : 0); const maxNeed=Math.max(...need);
   let k=0;
   const tick=()=>{
     k++; for(let t=0;t<3;t++) if(win[t] && fillExtra[t]<need[t]) fillExtra[t]++;
@@ -3325,10 +3334,10 @@ function startConfetti(colors){
     if(P.length) champRAF=requestAnimationFrame(step); };
   cancelAnimationFrame(champRAF); champRAF=requestAnimationFrame(step);
 }
-$("#btnChamp").onclick=runChampion;
+$("#btnChamp").onclick=runChampion; $("#btnChamp2").onclick=runChampion; $("#mChamp").onclick=runChampion;
 $("#chClose").onclick=closeChamp;
 /* ============ countdown「写真で一言」 ============ */
-const CD_SEC=5; let cdBusy=false, cdTimer=null;
+const CD_SEC=3; let cdBusy=false, cdTimer=null;
 function runCountdown(){
   if(cdBusy || !S.cur || S.cur.phase!=="answer") return;
   cdBusy=true; loadVoice(); const el=$("#cd"); el.className="";
@@ -3338,7 +3347,7 @@ function runCountdown(){
   let n=CD_SEC;
   const step=()=>{
     if(n>0){ const d=$("#cdNum"); d.textContent=n; d.classList.remove("tick"); void d.offsetWidth; d.classList.add("tick"); sndBeep(false); n--; cdTimer=setTimeout(step,1000); return; }
-    el.classList.add("go"); el.innerHTML=`<div class="cdgo">写真で一言！</div><div class="cdsub">スケッチブックを一斉に上げて！</div>`; sndBeep(true); setTimeout(sndVoice,120);
+    el.classList.add("go"); el.innerHTML=`<div class="cdgo">写真で一言！</div><div class="cdsub">スケッチブックを上げて！</div>`; sndBeep(true); setTimeout(sndVoice,120);
     cdTimer=setTimeout(()=>{ el.className="hidden"; el.innerHTML=""; cdBusy=false; renderStage(); },2900);
   };
   step();
@@ -3381,7 +3390,7 @@ function buildTri(){
   const tri=$("#tri"); tri.innerHTML=[0,1,2].map(tunnelHTML).join("");
   tri.querySelectorAll(".tun").forEach(tun=>{
     const R=tun.querySelector(".rings");
-    for(let k=0;k<NJ;k++){ const step=50/NJ, i1=k*step, i2=(k+1)*step;
+    const nj=curNJ(); $("#tri").dataset.nj=nj; for(let k=0;k<nj;k++){ const step=50/nj, i1=k*step, i2=(k+1)*step;
       const band=document.createElement("div"); band.className="ring band "+(k%2?"b":"a"); band.style.clipPath=bandClip(i1,i2); band.dataset.k=k; R.appendChild(band);
       const edge=document.createElement("div"); edge.className="ring edge"; edge.style.clipPath=bandClip(i1+step*0.86,i2); edge.dataset.k=k; R.appendChild(edge); }
   });
@@ -3395,22 +3404,19 @@ function renderStage(cardJustShown){
   $("#plateName").textContent = S.qno ? ("第"+S.qno+"問") : "―";
   $("#statusLine").innerHTML = esc(leaderText());
   const oi=$("#octaIn"); oi.innerHTML=""; oi.style.background="#1c2a6b";
-  const o1=document.createElement("div"); o1.className="oteam";
-  o1.textContent = phase==="idle" ? "まもなく開始" : "3組 一斉に回答！"; oi.appendChild(o1);
-  const o2=document.createElement("div"); o2.className="owait"; o2.textContent = phase==="idle" ? "" : "スケッチブックを上げて読み上げ"; oi.appendChild(o2);
   // tunnels
   const showTri = phase==="reveal"||phase==="result";
   $("#tri").classList.toggle("hidden", !showTri); $(".yboard").classList.toggle("away", showTri);
   if(showTri){
-    if(!triBuilt) buildTri();
-    const visible = phase==="result" ? NJ : shown;
+    if(!triBuilt || +$("#tri").dataset.nj!==curNJ()) buildTri();
+    const visible = phase==="result" ? curNJ() : shown;
     const part = (c.votes||[]).slice(0, visible); const cnt=countsOf(part);
     const final = phase==="result";
     $("#tri").querySelectorAll(".tun").forEach(tun=>{
-      const t=+tun.dataset.t; const lit = cnt[t] + (final ? (c.ippon[t]? NJ-cnt[t] : 0) : fillExtra[t]);
+      const t=+tun.dataset.t; const lit = cnt[t] + (final ? (c.ippon[t]? curNJ()-cnt[t] : 0) : fillExtra[t]);
       tun.querySelectorAll(".ring").forEach(r=>r.classList.toggle("lit", +r.dataset.k < lit));
       tun.querySelector(".vv").textContent = cnt[t];
-      tun.querySelector(".win").style.visibility = lit>=NJ ? "hidden" : "visible";
+      tun.querySelector(".win").style.visibility = lit>=curNJ() ? "hidden" : "visible";
       const st = (final || stamped[t]) && c.ippon[t];
       let sp=tun.querySelector(".stamp"); if(st && !sp){ sp=document.createElement("div"); sp.className="stamp"; sp.textContent="IPPON"; tun.querySelector(".tbox2").appendChild(sp); }
       if(!st && sp) sp.remove();
@@ -3419,8 +3425,8 @@ function renderStage(cardJustShown){
   } else if(triBuilt){ $("#tri").innerHTML=""; triBuilt=false; }
   // judge cards
   const cards=$("#cards"); cards.innerHTML="";
-  const vis = phase==="result" ? NJ : (phase==="reveal" ? shown : 0);
-  for(let i=0;i<NJ;i++){
+  const vis = phase==="result" ? curNJ() : (phase==="reveal" ? shown : 0);
+  for(let i=0;i<curNJ();i++){
     const jc=document.createElement("div"); jc.className="jc";
     const cd=document.createElement("div"); cd.className="card2";
     if(i<vis && c.votes){ const t=c.votes[i]; cd.classList.add("up","t"+(t+1)); cd.style.background=TEAM_COLORS[t]; cd.textContent=CARD_NAMES[t];
@@ -3435,10 +3441,11 @@ function renderStage(cardJustShown){
   // side status
   const st=$("#stBox");
   st.innerHTML = {idle:"<b>①</b> ピンクのボタンでルーレットを回してください",
-    answer:"<b>回答タイム</b><br>3組がスケッチブックに書いて一斉に読み上げ → 7人が札を上げる → 審判がスマホで入力して「確定」すると発表が始まります。",
+    answer:"<b>回答タイム</b><br>各組が回答（「⏱ 写真で一言」で3秒カウントも使えます）→ 審査員が札を上げる → 審判がスマホで入力して「確定」すると発表が始まります。",
     reveal:"<b>発表中…</b>",
     result:"<b>"+esc(resultText())+"</b><br>次の問題はピンクのボタンから。"}[phase] + `<div class="small" style="margin-top:6px"><span class="dot ${connClass('ref')}"></span> 審判のスマホ：${connLabel('ref')}</div>`;
   ["#btnCd","#mCd"].forEach(id=>{ $(id).disabled = phase!=="answer"; $(id).classList.toggle("pulse", phase==="answer"); });
+  ["#btnChamp2","#mChamp"].forEach(id=>{ $(id).disabled = !S.history.length || phase==="reveal"; });
   const wantR = phase==="idle"||phase==="result";
   ["#btnRouletteTop","#mRoulette"].forEach(id=>{ $(id).classList.toggle("pulse", wantR); $(id).disabled = phase==="reveal"; });
   ["#btnRedo","#mRedo"].forEach(id=>{ $(id).disabled = !(phase==="result"); });
@@ -3504,7 +3511,7 @@ document.addEventListener("keydown", e=>{
   if(e.key==="f"||e.key==="F") toggleFull();
   if(e.key==="q"||e.key==="Q") showQRModal();
   if(e.key==="Escape"){ showQRModal(false); closeChamp(); }
-  if((e.key==="w"||e.key==="W") && VIEW==="board") runChampion();
+  if((e.key==="w"||e.key==="W") && (VIEW==="board"||VIEW==="stage")) runChampion();
   if((e.key==="r"||e.key==="R") && (VIEW==="stage"||VIEW==="select")) runRoulette();
   if(VIEW!=="stage") return;
   if(e.key==="h"||e.key==="H") togglePanel();
@@ -3550,7 +3557,7 @@ function publishState(){
   const payload = { v:2, t:Date.now(), qno:S.qno||0,
     round:c?.round||null, phase:c?.phase||"idle",
     votes:(c && c.phase!=="answer") ? c.votes : null,
-    ippon:c?.ippon||[false,false,false], teams:S.teams, wives:Array.from({length:NJ},(_, i)=>wifeName(i)) };
+    ippon:c?.ippon||[false,false,false], teams:S.teams, nj:NJ, wives:Array.from({length:NJ},(_, i)=>wifeName(i)) };
   client.publish(`${base()}/state`, JSON.stringify(payload), {qos:1, retain:true});
 }
 function updateSideConn(){ updateConnUI(); if(VIEW==="stage"){ const el=$("#stBox .dot"); if(el) el.className="dot "+connClass("ref"); const lb=el&&el.parentNode; if(lb) lb.lastChild.textContent=" 審判のスマホ："+connLabel("ref"); } }

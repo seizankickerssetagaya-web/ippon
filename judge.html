@@ -53,7 +53,7 @@ input{font:inherit;font-size:22px;padding:12px;border-radius:10px;border:1px sol
   <div class="tally" id="tally"></div>
   <button class="go" id="goBtn" disabled>確定して発表</button>
   <button class="sub" id="clearBtn">入力をクリア</button>
-  <div class="muted">7人が上げた札の色を、1人ずつタップしてください。7人分そろうと「確定して発表」が押せます。押すとスクリーンで1人ずつ発表が始まります。<br>画面は付けたままにしておいてください。</div>
+  <div class="muted">審査員が上げた札の色を、1人ずつタップしてください。全員分そろうと「確定して発表」が押せます。押すとスクリーンで1人ずつ発表が始まります。<br>画面は付けたままにしておいてください。</div>
 </div>
 <div id="confirm" class="hidden"><div class="box">
   <div style="font-weight:900;font-size:20px">この内容で発表しますか？</div>
@@ -83,14 +83,14 @@ safe-buffer/index.js:
 </script>
 <script>
 "use strict";
-const NJ=7, COLORS=["#2f6fe8","#e23b3b","#f5c400"], TXT=["#fff","#fff","#111"], CN=["青","赤","黄"];
+let NJ=7; const COLORS=["#2f6fe8","#e23b3b","#f5c400"], TXT=["#fff","#fff","#111"], CN=["青","赤","黄"];
 const DEFAULT_BROKER="wss://broker.hivemq.com:8884/mqtt";
 const qs=new URLSearchParams(location.search);
 const $=s=>document.querySelector(s);
 let room=(qs.get("room")||"").toUpperCase(), broker=qs.get("broker")||DEFAULT_BROKER;
 let client=null, connected=false, st=null, sel=Array(NJ).fill(null), sentRound=null;
 const cid="ref-"+Math.random().toString(36).slice(2,8);
-try{ const s=JSON.parse(sessionStorage.getItem("ippon-ref")||"{}"); if(s.room===room&&s.sel) { sel=s.sel; sentRound=s.sent||null; } }catch(e){}
+try{ const s=JSON.parse(sessionStorage.getItem("ippon-ref")||"{}"); if(s.room===room&&s.sel) { sel=s.sel; NJ=s.sel.length||NJ; sentRound=s.sent||null; } }catch(e){}
 function saveLocal(){ try{ sessionStorage.setItem("ippon-ref", JSON.stringify({room, sel, sent:sentRound, round:st&&st.round})); }catch(e){} }
 
 function teams(){ return (st&&st.teams)||["1組 Sharks","2組 Bulls","3組 HAWKS"]; }
@@ -150,6 +150,7 @@ function start(){
   client.on("message",(topic,buf)=>{
     let m; try{ m=JSON.parse(buf.toString()); }catch(e){ return; }
     const prev=st&&st.round; st=m;
+    if(m.nj && m.nj!==NJ){ NJ=m.nj; sel=Array(NJ).fill(null); sentRound=null; saveLocal(); }
     if(m.round!==prev){                       // 新しい問題 → 入力をリセット
       let keep=null; try{ keep=JSON.parse(sessionStorage.getItem("ippon-ref")||"{}"); }catch(e){}
       if(!(keep && keep.round===m.round)){ sel=Array(NJ).fill(null); sentRound=null; }
